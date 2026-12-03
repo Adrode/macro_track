@@ -4,7 +4,7 @@ from sqlalchemy.orm import selectinload
 from models import models
 from schemas import workout_log_schemas
 from utils.dependencies import session_dependency, current_user_dependency
-from utils.exceptions import not_authorized_token_exc
+from utils.exceptions import not_found_exc, bad_request_exc
 from datetime import datetime, timezone
 
 router = APIRouter()
@@ -69,7 +69,7 @@ def create_workout(
     ).first()
 
     if not training_unit:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     new_workout_log = models.WorkoutLog(
         name = training_unit.name,
@@ -118,7 +118,7 @@ def get_workout_log(
     )).first()
 
     if not workout_log:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     return workout_log_response(workout_log=workout_log)
 
@@ -137,7 +137,7 @@ def get_workout_logs(
     )).all()
 
     if not workout_logs:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     response = [{
         "id": workout.id,
@@ -160,10 +160,10 @@ def finish_workout(
     )).first()
 
     if not workout_log:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     if workout_log.end_time is not None:
-        raise not_authorized_token_exc("Workout is already finished")
+        raise bad_request_exc("Workout is already finished")
 
     workout_log.end_time = datetime.now(timezone.utc)
     session.commit()
@@ -193,7 +193,7 @@ def add_repetitions(
     ).first()
 
     if not workout_set:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
     
     workout_log = session.scalars(select(models.WorkoutLog)
         .options(
@@ -206,10 +206,10 @@ def add_repetitions(
     )).first()
 
     if not workout_log:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     if workout_log.end_time is not None:
-        raise not_authorized_token_exc("Workout is already finished")
+        raise bad_request_exc("Workout is already finished")
 
     workout_set.performed_repetitions = data.performed_repetitions
 
