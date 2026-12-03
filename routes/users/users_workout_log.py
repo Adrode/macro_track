@@ -169,7 +169,7 @@ def delete_workout_log(
     session: session_dependency,
     current_user: current_user_dependency
 ):
-    workout_log = session.scalars(select(models.WorkotuLog).where(
+    workout_log = session.scalars(select(models.WorkoutLog).where(
         models.WorkoutLog.id == id,
         models.WorkoutLog.user_id == current_user.id
     )).first()

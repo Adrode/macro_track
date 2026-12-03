@@ -225,3 +225,53 @@ def test_get_workout_logs_owned_by_other_user(
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_delete_workout_log_valid_data(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1
+):
+    response = client.delete(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert str(test_workout_log_second_user_1.id) in response.json()["detail"]
+
+
+def test_delete_workout_log_does_not_exist(
+    client,
+    authenticate_second_user
+):
+    response = client.delete(
+        "/user/workout-log/0",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 404
+
+
+def test_delete_workout_log_unauthorized(
+    client,
+    test_workout_log_second_user_1
+):
+    response = client.delete(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}"
+    )
+
+    assert response.status_code == 401
+
+
+def test_delete_workout_log_owned_by_other_user(
+    client,
+    authenticate_first_user,
+    test_workout_log_second_user_1
+):
+    response = client.delete(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 404
