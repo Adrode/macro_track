@@ -109,3 +109,119 @@ def test_create_workout_training_plan_owned_by_other_user(
     )
 
     assert response.status_code == 404
+
+
+def test_get_workout_log_valid_data(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1
+):
+    response = client.get(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Pull and legs"
+    assert int(response.json()["duration"]) == 7200
+    assert len(response.json()["exercises"]) == 2
+    assert response.json()["exercises"][0]["workout_log_exercise_name"] == "Pull ups"
+    assert response.json()["exercises"][1]["workout_log_exercise_name"] == "Squats"
+    assert len(response.json()["exercises"][0]["sets"]) == 2
+    assert len(response.json()["exercises"][1]["sets"]) == 2
+
+
+def test_get_workout_log_does_not_exist(
+    client,
+    authenticate_second_user
+):
+    response = client.get(
+        "/user/workout-log/0",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 404
+
+
+def test_get_workout_log_unauthorized(
+    client,
+    test_workout_log_second_user_1
+):
+    response = client.get(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}"
+    )
+
+    assert response.status_code == 401
+
+
+def test_get_workout_log_owned_by_other_user(
+    client,
+    authenticate_first_user,
+    test_workout_log_second_user_1
+):
+    response = client.get(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 404
+
+def test_get_workout_logs_valid_data(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1,
+    test_workout_log_second_user_2
+):
+    response = client.get(
+        "/user/workout-log/",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+    assert response.json()[0]["name"] == "Pull and legs"
+    assert response.json()[0]["start_time"] == "2026-12-03T15:30:00"
+    assert response.json()[0]["end_time"] == "2026-12-03T17:30:00"
+    assert response.json()[1]["name"] == "Lower body"
+    assert response.json()[1]["start_time"] == "2026-11-22T08:10:00"
+    assert response.json()[1]["end_time"] == "2026-11-25T09:20:00"
+
+
+def test_get_workout_logs_unauthorized(
+    client,
+    test_workout_log_second_user_1,
+    test_workout_log_second_user_2
+):
+    response = client.get(
+        "/user/workout-log/"
+    )
+
+    assert response.status_code == 401
+
+
+def test_get_workout_logs_no_workouts(
+    client,
+    authenticate_first_user
+):
+    response = client.get(
+        "/user/workout-log/",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_get_workout_logs_owned_by_other_user(
+    client,
+    authenticate_first_user,
+    test_workout_log_second_user_1,
+    test_workout_log_second_user_2
+):
+    response = client.get(
+        "/user/workout-log/",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []

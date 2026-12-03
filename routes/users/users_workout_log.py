@@ -137,7 +137,7 @@ def get_workout_logs(
     )).all()
 
     if not workout_logs:
-        raise not_found_exc()
+        return []
 
     response = [{
         "id": workout.id,
