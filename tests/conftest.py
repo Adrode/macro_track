@@ -92,5 +92,4 @@ def clean_db(db_session):
     db_session.execute(delete(WorkoutLog))
     db_session.execute(delete(WorkoutLogExercise))
     db_session.execute(delete(WorkoutLogExerciseSet))
-    db_session.execute()
     db_session.commit()
