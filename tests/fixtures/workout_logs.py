@@ -88,7 +88,6 @@ def test_workout_log_second_user_1(
     new_workout_log = WorkoutLog(
         name=training_unit_1.name,
         start_time=datetime.fromisoformat("2026-12-03T15:30:00"),
-        end_time=datetime.fromisoformat("2026-12-03T17:30:00"),
         user_id=test_second_user.id,
     )
 
@@ -117,14 +116,14 @@ def test_workout_log_second_user_1(
         workout_log_exercise_id=workout_log_exercise_1.id,
         set_order=1,
         planned_repetitions=training_unit_1.training_exercises[0].sets[0].repetitions,
-        performed_repetitions=6,
+        performed_repetitions=0,
         weight=60,
     )
     workout_log_exercise_1_set_2 = WorkoutLogExerciseSet(
         workout_log_exercise_id=workout_log_exercise_1.id,
         set_order=2,
         planned_repetitions=training_unit_1.training_exercises[0].sets[1].repetitions,
-        performed_repetitions=6,
+        performed_repetitions=0,
         weight=60,
     )
 

@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+
+
 def test_create_workout_valid_data(
     client,
     authenticate_first_user,
@@ -163,7 +166,6 @@ def test_get_workout_log_valid_data(
 
     assert response.status_code == 200
     assert response.json()["name"] == "Pull and legs"
-    assert int(response.json()["duration"]) == 7200
     assert len(response.json()["exercises"]) == 2
     assert response.json()["exercises"][0]["workout_log_exercise_name"] == "Pull ups"
     assert response.json()["exercises"][1]["workout_log_exercise_name"] == "Squats"
@@ -221,7 +223,7 @@ def test_get_workout_logs_valid_data(
     assert len(response.json()) == 2
     assert response.json()[0]["name"] == "Pull and legs"
     assert response.json()[0]["start_time"] == "2026-12-03T15:30:00"
-    assert response.json()[0]["end_time"] == "2026-12-03T17:30:00"
+    assert response.json()[0]["end_time"] == None
     assert response.json()[1]["name"] == "Lower body"
     assert response.json()[1]["start_time"] == "2026-11-22T08:10:00"
     assert response.json()[1]["end_time"] == "2026-11-25T09:20:00"
@@ -315,3 +317,148 @@ def test_delete_workout_log_owned_by_other_user(
     )
 
     assert response.status_code == 404
+
+
+def test_finish_workout_valid_data(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/finish/{test_workout_log_second_user_1.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert str(test_workout_log_second_user_1.id) in response.json()["detail"]
+
+
+def test_finish_workout_unauthorized(
+    client,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/finish/{test_workout_log_second_user_1.id}",
+    )
+
+    assert response.status_code == 401
+
+
+def test_finish_workout_does_not_exist(
+    client,
+    authenticate_second_user
+):
+    response = client.patch(
+        "/user/workout-log/finish/0",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 404
+
+
+def test_finish_workout_owned_by_other_user(
+    client,
+    authenticate_first_user,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/finish/{test_workout_log_second_user_1.id}",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 404
+
+
+def test_finish_workout_already_finished(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_2
+):
+    response = client.patch(
+        f"/user/workout-log/finish/{test_workout_log_second_user_2.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 400
+    assert "Workout is already finished" in response.json()["detail"]
+
+
+def test_add_repetitions_valid_data(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_1.exercises[0].id}/set/{test_workout_log_second_user_1.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": 10},
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+
+
+def test_add_repetitions_unauthorized(
+    client,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_1.exercises[0].id}/set/{test_workout_log_second_user_1.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": 10}
+    )
+
+    assert response.status_code == 401
+
+
+def test_add_repetitions_invalid_data(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_1.exercises[0].id}/set/{test_workout_log_second_user_1.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": "kekw"},
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 422
+
+
+def test_add_repetitions_workout_does_not_exist(
+    client,
+    authenticate_second_user
+):
+    response = client.patch(
+        f"/user/workout-log/0/exercise/0/set/0/",
+        json={"performed_repetitions": 10},
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 404
+
+
+def test_add_repetitions_workout_owned_by_other_user(
+    client,
+    authenticate_first_user,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_1.exercises[0].id}/set/{test_workout_log_second_user_1.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": 10},
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 404
+
+
+def test_add_repetitions_workout_finished(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_2
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_2.id}/exercise/{test_workout_log_second_user_2.exercises[0].id}/set/{test_workout_log_second_user_2.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": 10},
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 400
