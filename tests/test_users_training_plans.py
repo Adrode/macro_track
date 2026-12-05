@@ -81,7 +81,10 @@ def test_create_training_plan_empty_training_units(
 ):
     response = client.post(
         "/user/training-plans/",
-        json={"training_plan_name": "New TP", "training_units": []},
+        json={
+            "training_plan_name": "New TP",
+            "training_units": []
+        },
         headers=authenticate_first_user,
     )
 
@@ -214,7 +217,10 @@ def test_get_training_plans_valid_data(
     test_training_plan_second_user_1,
     test_training_plan_second_user_2,
 ):
-    response = client.get("/user/training-plans/", headers=authenticate_second_user)
+    response = client.get(
+        "/user/training-plans/",
+        headers=authenticate_second_user
+    )
 
     training_plan_names = set()
     for item in response.json():
@@ -234,7 +240,10 @@ def test_get_training_plans_unauthorized(
 
 
 def test_get_training_plans_does_not_exist(client, authenticate_second_user):
-    response = client.get("/user/training-plans/", headers=authenticate_second_user)
+    response = client.get(
+        "/user/training-plans/",
+        headers=authenticate_second_user
+    )
 
     assert response.status_code == 200
     assert response.json() == []

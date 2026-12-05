@@ -30,6 +30,46 @@ def test_create_workout_valid_data(
     assert 0 in performed_reps and len(performed_reps) == 1
 
 
+def test_create_workout_training_plan_with_empty_units(
+    client,
+    authenticate_first_user
+):
+    response = client.post(
+        "/user/training-plans/",
+        json={
+            "training_plan_name": "New TP",
+            "training_units": []
+        },
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 200
+    assert response.json()["training_plan_name"] == "New TP"
+
+    new_training_plan_id = response.json()["training_plan_id"]
+    
+    response = client.get(
+        f"/user/training-plans/{new_training_plan_id}",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 200
+    assert response.json()["training_units"] == []
+
+    training_plan_response = response.json()
+
+    response = client.post(
+        "/user/workout-log/",
+        json={
+            "training_plan_id": training_plan_response["training_plan_id"],
+            "training_unit_id": 0
+        },
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 404
+
+
 def test_create_workout_unauthorized(
     client,
     test_training_plan_first_user_1
