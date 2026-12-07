@@ -282,6 +282,13 @@ def test_delete_workout_log_valid_data(
     assert response.status_code == 200
     assert str(test_workout_log_second_user_1.id) in response.json()["detail"]
 
+    response = client.get(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 404
+
 
 def test_delete_workout_log_does_not_exist(
     client,
@@ -331,6 +338,14 @@ def test_finish_workout_valid_data(
 
     assert response.status_code == 200
     assert str(test_workout_log_second_user_1.id) in response.json()["detail"]
+
+    response = client.get(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert response.json()["end_time"] is not None
 
 
 def test_finish_workout_unauthorized(
@@ -395,6 +410,7 @@ def test_add_repetitions_valid_data(
     )
 
     assert response.status_code == 200
+    assert response.json()["exercises"][0]["sets"][0]["performed_repetitions"] == 10
 
 
 def test_add_repetitions_unauthorized(
@@ -417,6 +433,20 @@ def test_add_repetitions_invalid_data(
     response = client.patch(
         f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_1.exercises[0].id}/set/{test_workout_log_second_user_1.exercises[0].sets[0].id}/",
         json={"performed_repetitions": "kekw"},
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 422
+
+
+def test_add_repetitions_negative_value(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_1.exercises[0].id}/set/{test_workout_log_second_user_1.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": -1},
         headers=authenticate_second_user
     )
 
@@ -462,3 +492,18 @@ def test_add_repetitions_workout_finished(
     )
 
     assert response.status_code == 400
+
+
+def test_add_repetitions_data_from_other_training_plan(
+    client,
+    authenticate_second_user,
+    test_workout_log_second_user_1,
+    test_workout_log_second_user_2
+):
+    response = client.patch(
+        f"/user/workout-log/{test_workout_log_second_user_1.id}/exercise/{test_workout_log_second_user_2.exercises[0].id}/set/{test_workout_log_second_user_2.exercises[0].sets[0].id}/",
+        json={"performed_repetitions": 15},
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 404
