@@ -10,42 +10,48 @@ from utils.exceptions import bad_request_exc, not_authorized_token_exc
 from authentication.pwd_hash import hash_password, verify_password
 import authentication.short_tokens as auth
 
+
 router = APIRouter()
 
+
 @router.post("/register", response_model=trainer_schemas.TrainerReponse)
-def trainer_register(data: auth_schemas.CreateTrainer, session: session_dependency):
-  try:
-    new_trainer = models.Trainer(
-      email=data.email,
-      username=data.username,
-      hashed_password=hash_password(data.password)
-    )
+def trainer_register(
+    data: auth_schemas.CreateTrainer,
+    session: session_dependency
+):
+    try:
+        new_trainer = models.Trainer(
+            email=data.email,
+            username=data.username,
+            hashed_password=hash_password(data.password)
+        )
 
-    session.add(new_trainer)
-    session.commit()
-    session.refresh(new_trainer)
+        session.add(new_trainer)
+        session.commit()
+        session.refresh(new_trainer)
 
-    return new_trainer
-  except IntegrityError:
-    raise bad_request_exc
+        return new_trainer
+    except IntegrityError:
+        raise bad_request_exc()
+
   
 @router.post("/login", response_model=auth_schemas.TokenResponse)
 def trainer_login(
-  session: session_dependency,
-  data: OAuth2PasswordRequestForm = Depends()
+    session: session_dependency,
+    data: OAuth2PasswordRequestForm = Depends()
 ):
-  trainer = session.scalars(select(models.Trainer).where(models.Trainer.email == data.username)).first()
+    trainer = session.scalars(select(models.Trainer).where(models.Trainer.email == data.username)).first()
 
-  if not trainer:
-    raise not_authorized_token_exc("Wrong email or password")
-  if not verify_password(data.password, trainer.hashed_password):
-    raise not_authorized_token_exc("Wrong email or password")
+    if not trainer:
+        raise not_authorized_token_exc("Wrong email or password")
+    if not verify_password(data.password, trainer.hashed_password):
+        raise not_authorized_token_exc("Wrong email or password")
 
-  token = auth.create_access_token(
-    data={
-      "sub": trainer.email,
-      "role": "trainer"
-    }
-  )
+    token = auth.create_access_token(
+        data={
+            "sub": trainer.email,
+            "role": "trainer"
+        }
+    )
 
-  return {"access_token": token, "token_type": "bearer"}
+    return {"access_token": token, "token_type": "bearer"}

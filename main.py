@@ -22,7 +22,9 @@ from routes.users import (
     users_workout_log
     )
 
+
 app = FastAPI()
+
 
 app.include_router(users_auth.router, prefix="/auth/user", tags=["User: auth"])
 app.include_router(trainers_auth.router, prefix="/auth/trainer", tags=["Trainer: auth"])
