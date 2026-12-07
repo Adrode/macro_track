@@ -5,7 +5,7 @@ from models.models import Meal, MealProduct
 def test_meal_first_user_1(
   db_session,
   test_first_user,
-  test_first_product,
+  test_first_product_first_user,
   test_public_product
 ):
   meal = Meal(
@@ -20,7 +20,7 @@ def test_meal_first_user_1(
   
   meal_product1 = MealProduct(
     meal_id=meal.id,
-    product_id=test_first_product.id,
+    product_id=test_first_product_first_user.id,
     grams=150
   )
   meal_product2 = MealProduct(
@@ -40,7 +40,7 @@ def test_meal_first_user_1(
 def test_meal_second_user_1(
   db_session,
   test_second_user,
-  test_second_product
+  test_second_product_second_user
 ):
   meal = Meal(
     category="dinner",
@@ -54,7 +54,7 @@ def test_meal_second_user_1(
 
   meal_product = MealProduct(
     meal_id=meal.id,
-    product_id=test_second_product.id,
+    product_id=test_second_product_second_user.id,
     grams=80
   )
 

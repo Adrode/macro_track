@@ -1,5 +1,5 @@
 def test_add_meal_valid_data(
-    client, authenticate_first_user, test_first_product, test_public_product
+    client, authenticate_first_user, test_first_product_first_user, test_public_product
 ):
     response = client.post(
         "/user/meals/",
@@ -7,7 +7,7 @@ def test_add_meal_valid_data(
             "category": "dinner",
             "name": "Ziemniaczki and schabowi",
             "meal_products": [
-                {"product_id": test_first_product.id, "grams": 100},
+                {"product_id": test_first_product_first_user.id, "grams": 100},
                 {"product_id": test_public_product.id, "grams": 200},
             ],
         },
@@ -47,15 +47,15 @@ def test_add_meal_without_meal_products(
     assert response.status_code == 200
 
 
-def test_add_meal_unauthorized(client, test_first_product):
+def test_add_meal_unauthorized(client, test_first_product_first_user):
     response = client.post(
         "/user/meals/",
         json={
             "category": "dinner",
             "name": "Ziemniaczki and schabowi",
             "meal_products": [
-                {"product_id": test_first_product.id, "grams": 100},
-                {"product_id": test_first_product.id, "grams": 200},
+                {"product_id": test_first_product_first_user.id, "grams": 100},
+                {"product_id": test_first_product_first_user.id, "grams": 200},
             ],
         },
     )
@@ -64,14 +64,14 @@ def test_add_meal_unauthorized(client, test_first_product):
 
 
 def test_add_meal_product_unauthorized(
-    client, authenticate_first_user, test_second_product
+    client, authenticate_first_user, test_second_product_second_user
 ):
     response = client.post(
         "/user/meals/",
         json={
             "category": "dinner",
             "name": "Ziemniaczki and schabowi",
-            "meal_products": [{"product_id": test_second_product.id, "grams": 100}],
+            "meal_products": [{"product_id": test_second_product_second_user.id, "grams": 100}],
         },
         headers=authenticate_first_user,
     )
@@ -94,14 +94,14 @@ def test_add_meal_invalid_product_id(client, authenticate_first_user):
 
 
 def test_add_meal_invalid_product_grams(
-    client, authenticate_first_user, test_first_product
+    client, authenticate_first_user, test_first_product_first_user
 ):
     response = client.post(
         "/user/meals/",
         json={
             "category": "breakfast",
             "name": "Someshing",
-            "meal_products": [{"product_id": test_first_product.id, "grams": -100}],
+            "meal_products": [{"product_id": test_first_product_first_user.id, "grams": -100}],
         },
         headers=authenticate_first_user,
     )
@@ -204,13 +204,13 @@ def test_patch_meal_invalid_data(
     assert response.status_code == 422
 
 
-def test_patch_meal_unauthorized(client, test_meal_first_user_1, test_first_product):
+def test_patch_meal_unauthorized(client, test_meal_first_user_1, test_first_product_first_user):
     response = client.patch(
         f"/user/meals/{test_meal_first_user_1.id}",
         json={
             "category": "dinner",
             "name": "Cytryna",
-            "meal_products": [{"product_id": test_first_product.id, "grams": 120}],
+            "meal_products": [{"product_id": test_first_product_first_user.id, "grams": 120}],
         },
     )
 
@@ -239,11 +239,11 @@ def test_patch_meal_not_found(client, authenticate_first_user):
 
 
 def test_patch_meal_unathorized_product(
-    client, authenticate_first_user, test_meal_first_user_1, test_second_product
+    client, authenticate_first_user, test_meal_first_user_1, test_second_product_second_user
 ):
     response = client.patch(
         f"/user/meals/{test_meal_first_user_1.id}",
-        json={"meal_products": [{"product_id": test_second_product.id, "grams": 230}]},
+        json={"meal_products": [{"product_id": test_second_product_second_user.id, "grams": 230}]},
         headers=authenticate_first_user,
     )
 

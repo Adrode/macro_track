@@ -55,26 +55,26 @@ def test_post_product_macros_lower_than_zero(client, authenticate_first_user):
     assert response.status_code == 422
 
 
-def test_get_product_valid_data(client, test_first_product, authenticate_first_user):
+def test_get_product_valid_data(client, test_first_product_first_user, authenticate_first_user):
     response = client.get(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         headers=authenticate_first_user
     )
 
     assert response.status_code == 200
 
 
-def test_get_product_unauthorized_user(client, test_first_product):
-    response = client.get(f"/user/products/{test_first_product.id}")
+def test_get_product_unauthorized_user(client, test_first_product_first_user):
+    response = client.get(f"/user/products/{test_first_product_first_user.id}")
 
     assert response.status_code == 401
 
 
 def test_get_product_owned_by_other_user(
-    client, test_second_product, authenticate_first_user
+    client, test_second_product_second_user, authenticate_first_user
 ):
     response = client.get(
-        f"/user/products/{test_second_product.id}",
+        f"/user/products/{test_second_product_second_user.id}",
         headers=authenticate_first_user
     )
 
@@ -104,8 +104,8 @@ def test_get_products_valid_data(
     authenticate_first_user,
     authenticate_second_user,
     test_public_product,
-    test_first_product,
-    test_second_product,
+    test_first_product_first_user,
+    test_second_product_second_user,
 ):
     response1 = client.get(
       "/user/products/",
@@ -121,7 +121,7 @@ def test_get_products_valid_data(
     assert response2.status_code == 200
 
 
-def test_get_products_unauthorized(client, test_first_product, test_public_product):
+def test_get_products_unauthorized(client, test_first_product_first_user, test_public_product):
     response = client.get("/user/products/")
 
     assert response.status_code == 401
@@ -162,26 +162,26 @@ def test_get_products_only_public(
     assert response1.json() == response2.json()
 
 
-def test_delete_product_valid_data(client, authenticate_first_user, test_first_product):
+def test_delete_product_valid_data(client, authenticate_first_user, test_first_product_first_user):
     response = client.delete(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         headers=authenticate_first_user
     )
 
     assert response.status_code == 200
 
 
-def test_delete_product_unauthorized(client, test_first_product):
-    response = client.delete(f"/user/products/{test_first_product.id}")
+def test_delete_product_unauthorized(client, test_first_product_first_user):
+    response = client.delete(f"/user/products/{test_first_product_first_user.id}")
 
     assert response.status_code == 401
 
 
 def test_delete_product_owned_by_other_user(
-    client, test_second_product, authenticate_first_user
+    client, test_second_product_second_user, authenticate_first_user
 ):
     response = client.delete(
-        f"/user/products/{test_second_product.id}",
+        f"/user/products/{test_second_product_second_user.id}",
         headers=authenticate_first_user
     )
 
@@ -206,9 +206,9 @@ def test_delete_product_does_not_exist(client, authenticate_first_user):
     assert response.status_code == 404
 
 
-def test_patch_product_valid_data(client, authenticate_first_user, test_first_product):
+def test_patch_product_valid_data(client, authenticate_first_user, test_first_product_first_user):
     response = client.patch(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         json={
             "category": "fat",
             "name": "Kebabobs",
@@ -225,10 +225,10 @@ def test_patch_product_valid_data(client, authenticate_first_user, test_first_pr
 
 
 def test_patch_product_valid_data_but_no_changes(
-    client, authenticate_first_user, test_first_product
+    client, authenticate_first_user, test_first_product_first_user
 ):
     response = client.patch(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         json={},
         headers=authenticate_first_user,
     )
@@ -236,9 +236,9 @@ def test_patch_product_valid_data_but_no_changes(
     assert response.status_code == 200
 
 
-def test_patch_product_unauthorized(client, test_first_product):
+def test_patch_product_unauthorized(client, test_first_product_first_user):
     response = client.patch(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         json={
             "category": "fat",
             "name": "Kebabobs",
@@ -253,10 +253,10 @@ def test_patch_product_unauthorized(client, test_first_product):
 
 
 def test_patch_product_invalid_data(
-    client, authenticate_first_user, test_first_product
+    client, authenticate_first_user, test_first_product_first_user
 ):
     response = client.patch(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         json={
             "category": "Alabama",
             "name": 150,
@@ -272,10 +272,10 @@ def test_patch_product_invalid_data(
 
 
 def test_patch_product_owned_by_other_user(
-    client, authenticate_second_user, test_first_product
+    client, authenticate_second_user, test_first_product_first_user
 ):
     response = client.patch(
-        f"/user/products/{test_first_product.id}",
+        f"/user/products/{test_first_product_first_user.id}",
         json={
             "category": "fat",
             "name": "Kebabobs",

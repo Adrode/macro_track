@@ -3,12 +3,12 @@ from sqlalchemy import select, and_, or_
 from models import models
 from schemas import product_schemas
 from utils.dependencies import session_dependency, current_trainer_dependency
-from utils.exceptions import not_authorized_token_exc, bad_request_exc
+from utils.exceptions import not_found_exc, bad_request_exc
 
 router = APIRouter()
 
 @router.post("/", response_model=product_schemas.ProductResponse)
-def post_product(
+def create_product(
     data: product_schemas.CreateProduct,
     session: session_dependency,
     currrent_trainer: current_trainer_dependency
@@ -47,9 +47,7 @@ def get_product(
     )).first()
 
     if not product:
-        raise not_authorized_token_exc("Not authorized")
-    if product.user_id != None:
-        raise bad_request_exc
+        raise not_found_exc()
 
     return product
 
@@ -69,7 +67,7 @@ def get_products(
     )).all()
 
     if not products:
-        raise not_authorized_token_exc("Not authorized")
+        return []
 
     return products
 
@@ -85,7 +83,7 @@ def delete_product(
     )).first()
 
     if not product:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     session.delete(product)
     session.commit()
@@ -105,7 +103,7 @@ def patch_product(
     )).first()
 
     if not product:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     patch_data = data.model_dump(exclude_unset=True)
 
