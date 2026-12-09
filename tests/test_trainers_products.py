@@ -266,3 +266,127 @@ def test_delete_product_owned_by_other_user(
     )
 
     assert response.status_code == 404
+
+
+def test_patch_product_valid_data(
+    client,
+    authenticate_first_trainer,
+    test_product_first_trainer_1
+):
+    response = client.patch(
+        f"/trainer/products/{test_product_first_trainer_1.id}",
+        json={
+            "category": "fruits/vegetables",
+            "name": "Papaya",
+            "kcal_per_100g": 300,
+            "protein_per_100g": 30,
+            "fat_per_100g": 5,
+            "carbs_per_100g": 50
+        },
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Papaya"
+    assert response.json()["category"] == "fruits/vegetables"
+    assert response.json()["kcal_per_100g"] == 300
+    assert response.json()["protein_per_100g"] == 30
+    assert response.json()["fat_per_100g"] == 5
+    assert response.json()["carbs_per_100g"] == 50
+
+
+def test_patch_product_unauthorized(
+    client,
+    test_product_first_trainer_1
+):
+    response = client.patch(
+        f"/trainer/products/{test_product_first_trainer_1.id}",
+        json={
+            "category": "fruits/vegetables",
+            "name": "Papaya",
+            "kcal_per_100g": 300
+        }
+    )
+
+    assert response.status_code == 401
+
+
+def test_patch_product_invalid_category(
+    client,
+    test_product_first_trainer_1,
+    authenticate_first_trainer
+):
+    response = client.patch(
+        f"/trainer/products/{test_product_first_trainer_1.id}",
+        json={
+            "category": "bananas",
+            "name": "Papaya"
+        },
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 422
+
+
+def test_patch_product_invalid_kcal_value(
+    client,
+    test_product_first_trainer_1,
+    authenticate_first_trainer
+):
+    response = client.patch(
+        f"/trainer/products/{test_product_first_trainer_1.id}",
+        json={
+            "kcal_per_100g": "banana",
+            "name": "Papaya"
+        },
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 422
+
+
+def test_patch_product_no_data(
+    client,
+    test_product_first_trainer_1,
+    authenticate_first_trainer
+):
+    response = client.patch(
+        f"/trainer/products/{test_product_first_trainer_1.id}",
+        json={},
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Skyr yoghurt"
+    assert response.json()["category"] == "protein"
+    assert response.json()["kcal_per_100g"] == 90
+    assert response.json()["protein_per_100g"] == 20
+    assert response.json()["fat_per_100g"] == 1
+    assert response.json()["carbs_per_100g"] == 2
+
+
+def test_patch_product_product_does_not_exist(
+    client,
+    authenticate_first_trainer
+):
+    response = client.patch(
+        "/trainer/products/0",
+        json={"name": "Papaya"},
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 404
+
+
+def test_patch_product_product_owned_by_other_user(
+    client,
+    test_product_first_trainer_1,
+    authenticate_second_trainer
+):
+    response = client.patch(
+        f"/trainer/products/{test_product_first_trainer_1.id}",
+        json={"name": "Papaya"},
+        headers=authenticate_second_trainer
+    )
+
+    assert response.status_code == 404
