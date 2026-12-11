@@ -16,6 +16,23 @@ def test_create_product_valid_data(client, authenticate_first_trainer):
     assert response.json()["name"] == "Greek yoghurt"
 
 
+def test_create_product_negative_macro_values(client, authenticate_first_trainer):
+    response = client.post(
+        "/trainer/products/",
+        json={
+            "category": "protein",
+            "name": "Greek yoghurt",
+            "kcal_per_100g": -90,
+            "protein_per_100g": -20,
+            "fat_per_100g": -1,
+            "carbs_per_100g": -2
+        },
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 422
+
+
 def test_create_product_invalid_category(client, authenticate_first_trainer):
     response = client.post(
         "/trainer/products/",
@@ -268,6 +285,18 @@ def test_delete_product_owned_by_other_user(
     assert response.status_code == 404
 
 
+def test_delete_product_does_not_exist(
+    client,
+    authenticate_second_trainer
+):
+    response = client.delete(
+        "/trainer/products/0",
+        headers=authenticate_second_trainer
+    )
+
+    assert response.status_code == 404
+
+
 def test_patch_product_valid_data(
     client,
     authenticate_first_trainer,
@@ -365,7 +394,7 @@ def test_patch_product_no_data(
     assert response.json()["carbs_per_100g"] == 2
 
 
-def test_patch_product_product_does_not_exist(
+def test_patch_product_does_not_exist(
     client,
     authenticate_first_trainer
 ):
@@ -378,7 +407,7 @@ def test_patch_product_product_does_not_exist(
     assert response.status_code == 404
 
 
-def test_patch_product_product_owned_by_other_user(
+def test_patch_product_owned_by_other_user(
     client,
     test_product_first_trainer_1,
     authenticate_second_trainer
@@ -390,3 +419,37 @@ def test_patch_product_product_owned_by_other_user(
     )
 
     assert response.status_code == 404
+
+
+def test_patch_product_public(
+    client,
+    test_public_product,
+    authenticate_second_trainer
+):
+    response = client.patch(
+        f"/trainer/products/{test_public_product.id}",
+        json={"name": "Papaya"},
+        headers=authenticate_second_trainer
+    )
+
+    assert response.status_code == 404
+
+
+def test_patch_product_negative_macro_values(
+    client,
+    test_public_product,
+    authenticate_second_trainer
+):
+    response = client.patch(
+        f"/trainer/products/{test_public_product.id}",
+        json={
+            "name": "Papaya",
+            "kcal_per_100g": -300,
+            "protein_per_100g": -30,
+            "fat_per_100g": -5,
+            "carbs_per_100g": -50
+        },
+        headers=authenticate_second_trainer
+    )
+
+    assert response.status_code == 422
