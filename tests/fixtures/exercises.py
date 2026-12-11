@@ -104,3 +104,72 @@ def test_exercise_public(db_session):
     db_session.refresh(exercise)
 
     return exercise
+
+
+@pytest.fixture()
+def test_exercise_first_trainer_1(db_session, test_first_trainer):
+    exercise = Exercise(
+        name="Trainer Exercise 1 - Romanian deadlift",
+        main_muscles=["hamstrings"],
+        side_muscles=[],
+        user_id=None,
+        trainer_id=test_first_trainer.id,
+    )
+
+    db_session.add(exercise)
+    db_session.commit()
+    db_session.refresh(exercise)
+
+    return exercise
+
+
+@pytest.fixture()
+def test_exercise_first_trainer_2(db_session, test_first_trainer):
+    exercise = Exercise(
+        name="Trainer Exercise 2 - HiggaJigga",
+        main_muscles=["biceps"],
+        side_muscles=["glutes"],
+        user_id=None,
+        trainer_id=test_first_trainer.id,
+    )
+
+    db_session.add(exercise)
+    db_session.commit()
+    db_session.refresh(exercise)
+
+    return exercise
+
+
+@pytest.fixture()
+def test_exercise_second_trainer_1(db_session, test_second_trainer):
+    exercise = Exercise(
+        name="Trainer Exercise 1 - HippidyHop",
+        main_muscles=["quads"],
+        side_muscles=[],
+        description="Hippdy hoppidy, I'll take the property",
+        user_id=None,
+        trainer_id=test_second_trainer.id,
+    )
+
+    db_session.add(exercise)
+    db_session.commit()
+    db_session.refresh(exercise)
+
+    return exercise
+
+
+@pytest.fixture()
+def test_exercise_second_trainer_2(db_session, test_second_trainer):
+    exercise = Exercise(
+        name="Trainer Exercise 2 - Leg extensions",
+        main_muscles=["quads"],
+        side_muscles=[],
+        user_id=None,
+        trainer_id=test_second_trainer.id,
+    )
+
+    db_session.add(exercise)
+    db_session.commit()
+    db_session.refresh(exercise)
+
+    return exercise
