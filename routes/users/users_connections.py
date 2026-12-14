@@ -3,7 +3,7 @@ from sqlalchemy import select
 from models import models
 from schemas import trainer_schemas
 from utils.dependencies import session_dependency, current_user_dependency
-from utils.exceptions import not_authorized_token_exc
+from utils.exceptions import not_found_exc, bad_request_exc
 from datetime import datetime, timezone
 
 router = APIRouter()
@@ -16,18 +16,15 @@ def send_invitation(
 ):
     trainer = session.scalars(select(models.Trainer).where(models.Trainer.id == trainer_id)).first()
     valid_connection = session.scalars(select(models.TrainerUserConnection).where(
-            models.TrainerUserConnection.user_id == current_user.id,
-            models.TrainerUserConnection.status != "closed"
-        )).all()
+        models.TrainerUserConnection.user_id == current_user.id,
+        models.TrainerUserConnection.status != "closed"
+    )).all()
 
     if not trainer:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
     
     if valid_connection:
-        raise HTTPException(
-            status_code=400,
-            detail="This user already have a connection with a trainer."
-        )
+        raise bad_request_exc("This user already have a connection with a trainer.")
 
     new_connection = models.TrainerUserConnection(
         trainer_id=trainer_id,
@@ -40,14 +37,14 @@ def send_invitation(
     session.commit()
     session.refresh(new_connection)
 
-    return {"response": f"Invitation sent to {trainer.id} ID trainer"}
+    return {"detail": f"Invitation sent to {trainer.id} ID trainer"}
 
 @router.get("/trainers", response_model=list[trainer_schemas.TrainerReponse])
 def get_trainers(session: session_dependency, get_current_user: current_user_dependency):
     trainers = session.scalars(select(models.Trainer)).all()
 
     if not trainers:
-        raise not_authorized_token_exc("Not authorized")
+        return []
     
     return trainers
 
@@ -56,7 +53,12 @@ def list_connections(
     session: session_dependency,
     current_user: current_user_dependency
 ):
-    connections = session.scalars(select(models.TrainerUserConnection).where(models.TrainerUserConnection.user_id == current_user.id)).all()
+    connections = session.scalars(select(models.TrainerUserConnection).where(
+        models.TrainerUserConnection.user_id == current_user.id
+    )).all()
+
+    if not connections:
+        return []
 
     response = []
     for item in connections:
@@ -90,18 +92,14 @@ def close_connection(
         models.TrainerUserConnection.user_id == current_user.id
     )).first()
 
-    if connection.status == "closed":
-        raise HTTPException(
-            status_code=400,
-            detail=f"Connection {connection.id} ID is already closed"
-        )
-    
     if not connection:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
+    if connection.status == "closed":
+        raise bad_request_exc(f"Connection {connection.id} ID is already closed")
     
     connection.status = "closed"
     connection.finished_at = datetime.now(timezone.utc)
     session.commit()
     session.refresh(connection)
 
-    return {"response": f"Connection {connection.id} ID closed"}
+    return {"detail": f"Connection {connection.id} ID closed"}

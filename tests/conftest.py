@@ -21,7 +21,8 @@ from models.models import (
     WorkoutLog,
     WorkoutLogExercise,
     WorkoutLogExerciseSet,
-    Trainer
+    Trainer,
+    TrainerUserConnection
 )
 
 pytest_plugins = (
@@ -33,7 +34,8 @@ pytest_plugins = (
     "tests.fixtures.exercises",
     "tests.fixtures.training_plans",
     "tests.fixtures.workout_logs",
-    "tests.fixtures.trainers"
+    "tests.fixtures.trainers",
+    "tests.fixtures.connections"
 )
 
 engine = create_engine(
@@ -95,4 +97,5 @@ def clean_db(db_session):
     db_session.execute(delete(WorkoutLogExercise))
     db_session.execute(delete(WorkoutLogExerciseSet))
     db_session.execute(delete(Trainer))
+    db_session.execute(delete(TrainerUserConnection))
     db_session.commit()
