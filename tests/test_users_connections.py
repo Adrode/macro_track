@@ -11,6 +11,15 @@ def test_send_invitation_valid_data(
     assert response.status_code == 200
     assert str(test_second_trainer.id) in response.json()["detail"]
 
+    response = client.get(
+        "/user/connections/",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "pending"
+
 
 def test_send_invitation_unauthorized(
     client,
@@ -159,13 +168,70 @@ def test_close_connection_valid_data(
     test_first_user_first_trainer_connection_1,
     authenticate_first_user
 ):
+    response = client.get(
+        "/user/connections/",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "accepted"
+    
     response = client.patch(
         f"/user/connections/{test_first_user_first_trainer_connection_1.id}",
         headers=authenticate_first_user
     )
 
     assert response.status_code == 200
-    assert str(test_first_user_first_trainer_connection_1.id) in response.json()["detail"]
+    
+    response = client.get(
+        "/user/connections/",
+        headers=authenticate_first_user
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "closed"
+
+
+def test_close_connection_pending_status(
+    client,
+    test_second_trainer,
+    authenticate_second_user
+):
+    response = client.post(
+        f"/user/connections/{test_second_trainer.id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+
+    response = client.get(
+        "/user/connections/",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "pending"
+
+    new_connection_id = response.json()[0]["connection_id"]
+    
+    response = client.patch(
+        f"/user/connections/{new_connection_id}",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+
+    response = client.get(
+        "/user/connections/",
+        headers=authenticate_second_user
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "closed"
 
 
 def test_close_connection_unauthorized(
