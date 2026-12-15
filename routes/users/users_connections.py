@@ -66,7 +66,10 @@ def list_connections(
             "connection_id": item.id,
             "trainer_id": item.trainer_id,
             "trainer_username": item.trainer.username,
-            "status": item.status
+            "status": item.status,
+            "created_at": item.created_at,
+            "started_at": item.started_at,
+            "finished_at": item.finished_at
         })
     
     order = {
@@ -75,13 +78,13 @@ def list_connections(
         "closed": 2
     }
     def order_key(item):
-        return order[item['status']]
+        return order[item["status"]]
 
     response.sort(key=order_key)
 
     return response
     
-@router.patch("/{conn_id}")
+@router.patch("/{conn_id}", response_model=trainer_schemas.ListConnectionStatusWithTrainerResponse)
 def close_connection(
     conn_id: int,
     session: session_dependency,
@@ -102,4 +105,14 @@ def close_connection(
     session.commit()
     session.refresh(connection)
 
-    return {"detail": f"Connection {connection.id} ID closed"}
+    response = {
+        "connection_id": connection.id,
+        "trainer_id": connection.trainer_id,
+        "trainer_username": connection.trainer.username,
+        "status": connection.status,
+        "created_at": connection.created_at,
+        "started_at": connection.started_at,
+        "finished_at": connection.finished_at
+    }
+
+    return response
