@@ -4,7 +4,7 @@ from sqlalchemy import select
 from models import models
 from schemas import trainer_schemas
 from utils.dependencies import session_dependency, current_trainer_dependency
-from utils.exceptions import not_authorized_token_exc
+from utils.exceptions import not_found_exc, bad_request_exc
 
 router = APIRouter()
 
@@ -13,7 +13,12 @@ def list_connections(
     session: session_dependency,
     current_trainer: current_trainer_dependency
 ):
-    connections = session.scalars(select(models.TrainerUserConnection).where(models.TrainerUserConnection.trainer_id == current_trainer.id)).all()
+    connections = session.scalars(select(models.TrainerUserConnection).where(
+        models.TrainerUserConnection.trainer_id == current_trainer.id
+    )).all()
+
+    if not connections:
+        return []
 
     response = []
     for item in connections:
@@ -21,7 +26,10 @@ def list_connections(
             "connection_id": item.id,
             "user_id": item.user_id,
             "user_username": item.user.username,
-            "status": item.status
+            "status": item.status,
+            "created_at": item.created_at,
+            "started_at": item.started_at, 
+            "finished_at": item.finished_at
         })
 
     order = {
@@ -30,7 +38,7 @@ def list_connections(
         "closed": 2
     }
     def order_key(item):
-        return order[item['status']]
+        return order[item["status"]]
 
     response.sort(key=order_key)
 
@@ -49,32 +57,33 @@ def manage_invitation(
     )).first()
 
     if not connection:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc()
 
     if data.manage == "closed":
         if connection.status == "closed":
-            raise HTTPException(
-                status_code=400,
-                detail=f"Connection {connection.id} ID is already closed."
-            )
+            raise bad_request_exc(f"Connection {connection.id} ID is already closed.")
         connection.status = "closed"
         connection.finished_at = datetime.now(timezone.utc)
     
     if data.manage == "accepted":
         if connection.status == "closed":
-            raise HTTPException(
-                status_code=400,
-                detail=f"Connection {connection.id} ID is already closed. You can't reopen a closed connection."
-            )
+            raise bad_request_exc(f"Connection {connection.id} ID is already closed. You can't reopen a closed connection.")
         if connection.status == "accepted":
-            raise HTTPException(
-                status_code=400,
-                detail=f"Connection {connection.id} ID is already accepted."
-            )
+            raise bad_request_exc(f"Connection {connection.id} ID is already accepted.")
         connection.status = "accepted"
         connection.started_at = datetime.now(timezone.utc)
 
     session.commit()
     session.refresh(connection)
+
+    response = {
+        "connection_id": connection.id,
+        "user_id": connection.user_id,
+        "user_username": connection.user.username,
+        "status": connection.status,
+        "created_at": connection.created_at,
+        "started_at": connection.started_at, 
+        "finished_at": connection.finished_at
+    }
     
-    return {"response": f"Connection with {connection.id} ID user {connection.status}"}
+    return response
