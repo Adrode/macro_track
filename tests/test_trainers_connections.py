@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 def test_list_connections_valid_data(
     client,
     test_first_user_first_trainer_connection_1,
@@ -5,7 +7,7 @@ def test_list_connections_valid_data(
     test_second_user_first_trainer_connection_1,
     test_second_user_first_trainer_connection_2,
     authenticate_first_trainer
-):
+):  
     response = client.get(
         "/trainer/connections/",
         headers=authenticate_first_trainer
@@ -79,6 +81,8 @@ def test_manage_invitation_accept_valid_data(
     assert response.json()[0]["status"] == "pending"
     assert response.json()[0]["started_at"] == None
     assert response.json()[0]["finished_at"] == None
+
+    datetime_before_response = datetime.now(timezone.utc)
     
     response = client.patch(
         f"/trainer/connections/{test_second_user_first_trainer_connection_2.id}/manage/",
@@ -86,9 +90,12 @@ def test_manage_invitation_accept_valid_data(
         headers=authenticate_first_trainer
     )
 
+    datetime_after_response = datetime.now(timezone.utc)
+
     assert response.status_code == 200
     assert response.json()["status"] == "accepted"
-    assert response.json()["started_at"] != None
+    assert datetime.fromisoformat(response.json()["started_at"]).replace(tzinfo=timezone.utc) >= datetime_before_response
+    assert datetime.fromisoformat(response.json()["started_at"]).replace(tzinfo=timezone.utc) <= datetime_after_response
     assert response.json()["finished_at"] == None
 
 
@@ -199,6 +206,19 @@ def test_manage_invitation_invalid_data(
     response = client.patch(
         f"/trainer/connections/{test_second_user_first_trainer_connection_2.id}/manage/",
         json={"manage": 500},
+        headers=authenticate_first_trainer
+    )
+
+    assert response.status_code == 422
+
+
+def test_manage_invitation_no_data(
+    client,
+    test_second_user_first_trainer_connection_2,
+    authenticate_first_trainer
+):
+    response = client.patch(
+        f"/trainer/connections/{test_second_user_first_trainer_connection_2.id}/manage/",
         headers=authenticate_first_trainer
     )
 
