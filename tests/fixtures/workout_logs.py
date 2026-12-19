@@ -11,8 +11,8 @@ def test_workout_log_first_user_1(
 
     new_workout_log = WorkoutLog(
         name=training_unit_1.name,
-        start_time=datetime.fromisoformat("2026-12-01T10:00:00"),
-        end_time=datetime.fromisoformat("2026-12-01T11:00:00"),
+        start_time=datetime.fromisoformat("2026-12-01T10:00:00+00:00"),
+        end_time=datetime.fromisoformat("2026-12-01T11:00:00+00:00"),
         user_id=test_first_user.id,
     )
 
@@ -80,6 +80,22 @@ def test_workout_log_first_user_1(
 
 
 @pytest.fixture()
+def test_workout_log_first_user_2(
+    db_session, test_first_user, test_training_plan_first_user_1
+):
+    training_unit_2 = test_training_plan_first_user_1.training_units[1]
+    new_workout_log = WorkoutLog(
+        name=training_unit_2.name,
+        start_time=datetime.fromisoformat("2026-12-02T10:00:00+00:00"),
+        user_id=test_first_user.id,
+    )
+
+    db_session.add(new_workout_log)
+    db_session.commit()
+    return new_workout_log
+
+
+@pytest.fixture()
 def test_workout_log_second_user_1(
     db_session, test_second_user, test_training_plan_second_user_1
 ):
@@ -87,7 +103,7 @@ def test_workout_log_second_user_1(
 
     new_workout_log = WorkoutLog(
         name=training_unit_1.name,
-        start_time=datetime.fromisoformat("2026-12-03T15:30:00"),
+        start_time=datetime.fromisoformat("2026-12-03T15:30:00+00:00"),
         user_id=test_second_user.id,
     )
 
@@ -162,8 +178,8 @@ def test_workout_log_second_user_2(
 
     new_workout_log = WorkoutLog(
         name=training_unit_1.name,
-        start_time=datetime.fromisoformat("2026-11-22T08:10:00"),
-        end_time=datetime.fromisoformat("2026-11-25T09:20:00"),
+        start_time=datetime.fromisoformat("2026-11-22T08:10:00+00:00"),
+        end_time=datetime.fromisoformat("2026-11-25T09:20:00+00:00"),
         user_id=test_second_user.id,
     )
 

@@ -4,9 +4,12 @@ from sqlalchemy.orm import selectinload
 from models import models
 from schemas import workout_log_schemas
 from utils.dependencies import session_dependency, current_trainer_dependency
-from utils.exceptions import not_authorized_token_exc
+from utils.exceptions import not_found_exc
+from datetime import timedelta
+
 
 router = APIRouter()
+
 
 def workout_log_response(workout_log):
     response_exercises = []
@@ -39,11 +42,12 @@ def workout_log_response(workout_log):
             "name": workout_log.name,
             "start_time": workout_log.start_time,
             "end_time": workout_log.end_time,
-            "duration": None,
+            "duration": timedelta(workout_log.end_time - workout_log.start_time) if workout_log.end_time is not None else None,
             "exercises": response_exercises
         }
 
     return response
+
 
 @router.get("/user/{user_id}/log/{workout_log_id}", response_model=workout_log_schemas.WorkoutLogResponse)
 def get_workout_log(
@@ -59,7 +63,7 @@ def get_workout_log(
     )).first()
 
     if not connection:
-            raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc("Connection not found")
     
     workout_log = session.scalars(select(models.WorkoutLog)
     .options(
@@ -72,9 +76,10 @@ def get_workout_log(
     )).first()
 
     if not workout_log:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc("Workout log not found")
 
     return workout_log_response(workout_log=workout_log)
+
 
 @router.get("/user/{user_id}", response_model=list[workout_log_schemas.WorkoutLogsResponse])
 def get_workout_logs_by_user(
@@ -89,7 +94,7 @@ def get_workout_logs_by_user(
     )).first()
 
     if not connection:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc("Connection not found")
     
     workout_logs = session.scalars(select(models.WorkoutLog)
     .options(
@@ -101,7 +106,7 @@ def get_workout_logs_by_user(
     )).all()
 
     if not workout_logs:
-        raise not_authorized_token_exc("Not authorized")
+        raise not_found_exc("Workout logs not found")
 
     response = [{
         "id": workout.id,
